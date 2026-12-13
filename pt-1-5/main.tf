@@ -278,16 +278,19 @@ resource "aws_instance" "private" {
 # -----------------------------------------------------------------------------
 
 # El bucket solo se crea si `create_s3_bucket` es true (count 0 o 1).
-# El nombre incluye el número de cuenta y la región para garantizar que sea único.
-resource "aws_s3_bucket" "this" {
+# Se usa awscc_s3_bucket (AWS Cloud Control) porque en AWS Academy el recurso
+# aws_s3_bucket falla: al leer el bucket llama a GetBucketObjectLockConfiguration,
+# una acción denegada por la política SCP de la cuenta de estudiante.
+# El resultado es un bucket S3 real, gestionado igualmente por Terraform.
+resource "awscc_s3_bucket" "this" {
   count = var.create_s3_bucket ? 1 : 0
 
-  bucket = "${var.project_name}-${data.aws_caller_identity.current.account_id}-${var.region}"
+  bucket_name = "${var.project_name}-${data.aws_caller_identity.current.account_id}-${var.region}"
 
-  # Permite borrar el bucket con `terraform destroy` aunque tenga objetos.
-  force_destroy = true
-
-  tags = merge(local.common_tags, {
-    Name = "${var.project_name}-bucket"
-  })
+  tags = [
+    for key, value in merge(local.common_tags, { Name = "${var.project_name}-bucket" }) : {
+      key   = key
+      value = value
+    }
+  ]
 }

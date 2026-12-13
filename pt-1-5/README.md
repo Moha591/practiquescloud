@@ -66,7 +66,7 @@ aws sts get-caller-identity
 
 | Variable           | Descripción                                                              | Valor por defecto |
 | ------------------ | ------------------------------------------------------------------------ | ----------------- |
-| `region`           | Región de AWS donde se despliega todo                                    | `us-west-2`       |
+| `region`           | Región de AWS donde se despliega todo                                    | `us-east-1`       |
 | `project_name`     | Nombre del proyecto (prefijo y tag)                                      | `pt-1-5`          |
 | `instance_count`   | Número de instancias de cada tipo (públicas y privadas), repartidas entre las subredes | `3` |
 | `subnet_count`     | Número de subredes de cada tipo (1–8)                                    | `2`               |
@@ -79,7 +79,7 @@ aws sts get-caller-identity
 ### Ejemplo de `terraform.tfvars`
 
 ```hcl
-region           = "us-west-2"
+region           = "us-east-1"
 project_name     = "pt-1-5"
 my_ip            = "203.0.113.10/32" # cámbialo por tu IP pública
 create_s3_bucket = true
@@ -138,6 +138,14 @@ create_s3_bucket = true
 - Tabla de rutas privada sin ruta por defecto (no hay NAT Gateway para evitar
   costes).
 
+![VPC](assets/vpc.png)
+
+![Subredes](assets/subnet.png)
+
+![Tabla de rutas pública](assets/routeTable-publica.png)
+
+![Tabla de rutas privada](assets/routeTable-privada.png)
+
 ### Seguridad
 
 Security Group con estas reglas de entrada:
@@ -151,6 +159,8 @@ Security Group con estas reglas de entrada:
 
 Salida: todo el tráfico permitido.
 
+![Reglas del Security Group](assets/securityGroup.png)
+
 > ⚠️ La regla "todos los puertos desde cualquier IP" es un requisito del
 > enunciado, pero anula el resto de restricciones. En un entorno real no debería
 > utilizarse.
@@ -162,13 +172,21 @@ Salida: todo el tráfico permitido.
 - `instance_count` instancias **privadas**, distribuidas entre las subredes
   privadas, sin IP pública.
 
+![Instancias EC2](assets/instancia.png)
+
 ### Bucket S3 (condicional)
 
 - Se crea solo si `create_s3_bucket = true`.
 - El nombre es `<project_name>-<account_id>-<region>` para garantizar que sea
   único.
-- Tiene `force_destroy = true` para poder borrarlo fácilmente con
-  `terraform destroy`.
+- Se gestiona con `awscc_s3_bucket` (AWS Cloud Control) en lugar de
+  `aws_s3_bucket`: en AWS Academy, el recurso clásico falla porque su lectura
+  requiere `s3:GetBucketObjectLockConfiguration`, una acción denegada por la
+  política SCP de la cuenta de estudiante. El bucket resultante es un bucket S3
+  normal.
+- Si le subes objetos, vacíalo antes de ejecutar `terraform destroy`.
+
+![Bucket S3](assets/s3.png)
 
 ## Outputs
 

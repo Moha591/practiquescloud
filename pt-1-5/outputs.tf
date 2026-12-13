@@ -57,5 +57,5 @@ output "instances" {
 # Nombre del bucket S3, solo si se ha creado.
 output "s3_bucket_name" {
   description = "Nombre del bucket S3 creado, o mensaje si no se ha creado."
-  value       = var.create_s3_bucket ? aws_s3_bucket.this[0].bucket : "No se ha creado ningún bucket S3 (create_s3_bucket = false)"
+  value       = var.create_s3_bucket ? awscc_s3_bucket.this[0].bucket_name : "No se ha creado ningún bucket S3 (create_s3_bucket = false)"
 }

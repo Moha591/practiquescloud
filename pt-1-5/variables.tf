@@ -5,7 +5,7 @@
 variable "region" {
   description = "Región de AWS donde se desplegarán todos los recursos."
   type        = string
-  default     = "us-west-2"
+  default     = "us-east-1"
 }
 
 variable "project_name" {
