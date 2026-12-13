@@ -17,50 +17,11 @@ pt-1-5/
 └── .gitignore       # Excluye estado y credenciales del repositorio
 ```
 
-## Diagrama de la infraestructura
-
-```
-                            Internet
-                               │
-                        ┌──────┴──────┐
-                        │     IGW     │
-                        └──────┬──────┘
-                               │
-        ┌──────────────────────┴──────────────────────┐
-        │                     VPC                     │
-        │                 10.0.0.0/16                │
-        │                                             │
-        │  Subred pública 1      Subred pública 2     │
-        │  10.0.0.0/24           10.0.1.0/24          │
-        │  ┌───────────┐         ┌───────────┐        │
-        │  │ 2× EC2    │         │ 1× EC2    │        │
-        │  │ públicas  │         │ pública   │        │
-        │  └───────────┘         └───────────┘        │
-        │                                             │
-        │  Subred privada 1      Subred privada 2     │
-        │  10.0.2.0/24           10.0.3.0/24          │
-        │  ┌───────────┐         ┌───────────┐        │
-        │  │ 2× EC2    │         │ 1× EC2    │        │
-        │  │ privadas  │         │ privada   │        │
-        │  └───────────┘         └───────────┘        │
-        └─────────────────────────────────────────────┘
-```
 
 Con los valores por defecto (`instance_count = 3`, `subnet_count = 2`) se crean
 **6 máquinas**: 3 públicas y 3 privadas, repartidas entre las 2 subredes de cada
 tipo.
 
-## Requisitos previos
-
-- [Terraform](https://developer.hashicorp.com/terraform/install) >= 1.5
-- [AWS CLI](https://docs.aws.amazon.com/cli/latest/userguide/getting-started-install.html) configurada
-- Credenciales de AWS con permisos para crear VPC, EC2 y S3
-
-Comprueba las credenciales:
-
-```bash
-aws sts get-caller-identity
-```
 
 ## Variables
 
@@ -87,8 +48,6 @@ create_s3_bucket = true
 # subnet_count   = 2               # 2 públicas + 2 privadas
 ```
 
-> **Consejo:** para saber tu IP pública ejecuta
-> `curl -s https://checkip.amazonaws.com` y añade `/32`.
 
 ## Pasos para desplegar
 
@@ -112,11 +71,6 @@ create_s3_bucket = true
 
    Escribe `yes` cuando lo pida.
 
-4. **Consultar los outputs**:
-
-   ```bash
-   terraform output
-   ```
 
 5. **Destruir toda la infraestructura** al terminar (para evitar costes):
 
@@ -157,13 +111,7 @@ Security Group con estas reglas de entrada:
 | ICMP               | `var.vpc_cidr` | Ping solo desde dentro de la VPC          |
 | Todos los puertos  | `0.0.0.0/0`    | Requisito de la práctica (muy permisivo)  |
 
-Salida: todo el tráfico permitido.
-
 ![Reglas del Security Group](assets/securityGroup.png)
-
-> ⚠️ La regla "todos los puertos desde cualquier IP" es un requisito del
-> enunciado, pero anula el resto de restricciones. En un entorno real no debería
-> utilizarse.
 
 ### Instancias EC2
 
@@ -184,7 +132,6 @@ Salida: todo el tráfico permitido.
   requiere `s3:GetBucketObjectLockConfiguration`, una acción denegada por la
   política SCP de la cuenta de estudiante. El bucket resultante es un bucket S3
   normal.
-- Si le subes objetos, vacíalo antes de ejecutar `terraform destroy`.
 
 ![Bucket S3](assets/s3.png)
 
@@ -199,31 +146,3 @@ Salida: todo el tráfico permitido.
 | `private_instance_private_ips` | IPs privadas de las instancias privadas           |
 | `instances`                    | Resumen completo de todas las instancias          |
 | `s3_bucket_name`               | Nombre del bucket S3 (o mensaje si no se creó)    |
-
-## Cómo probarlo
-
-- **HTTP:** abre `http://<IP_PUBLICA>` en el navegador; deberías ver el mensaje
-  `Hola desde ...`.
-- **SSH:** `ssh ec2-user@<IP_PUBLICA>` (solo funciona si tu IP está dentro de
-  `my_ip`).
-- **Ping desde dentro de la VPC:** desde una instancia pública hacia una privada:
-  `ping <IP_PRIVADA>`.
-
-## Limitaciones conocidas
-
-- Las instancias privadas no tienen salida a Internet porque no hay NAT Gateway.
-  Para acceder a ellas por SSH haría falta un **bastion host** (una instancia
-  pública) o **AWS Systems Manager Session Manager**.
-- Las credenciales de AWS nunca deben subirse al repositorio. Usa
-  `~/.aws/credentials`, variables de entorno o un rol de IAM.
-- El archivo `terraform.tfstate` puede contener información sensible: no lo subas
-  al repositorio (ya está incluido en `.gitignore`).
-
-## Limpieza
-
-```bash
-terraform destroy
-```
-
-Comprueba en la consola de AWS que no quede ningún recurso abierto
-(especialmente el bucket S3 y las instancias EC2).
