@@ -1,0 +1,22 @@
+# Fitxers de Terraform que no s'han de versionar
+.terraform/
+*.tfstate
+*.tfstate.*
+*.tfplan
+crash.log
+crash.*.log
+
+# Fitxers de variables amb dades sensibles
+*.tfvars
+*.tfvars.json
+!example.tfvars
+
+# Overrides locals
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Fitxers del sistema
+.DS_Store
+Thumbs.db
